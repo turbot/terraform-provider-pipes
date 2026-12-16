@@ -2,10 +2,8 @@ package pipes
 
 import (
 	"context"
-	"crypto/tls"
 	"fmt"
 	"log"
-	"net/http"
 	"net/url"
 	"os"
 
@@ -129,13 +127,9 @@ type Config struct {
 func CreateClient(config *Config, diags diag.Diagnostics) (*pipes.APIClient, diag.Diagnostics) {
 	configuration := pipes.NewConfiguration()
 
-	// Note: This code is commented out for deployment but can be used for local development to bypass TLS verification.
-	tlsCfg := &tls.Config{InsecureSkipVerify: true}
-	tr := http.DefaultTransport.(*http.Transport).Clone()
-	tr.TLSClientConfig = tlsCfg
-	configuration.HTTPClient = &http.Client{
-		Transport: tr,
-	}
+	// Leave configuration.HTTPClient unset: the client then uses Go's default HTTP client, which
+	// verifies the API host's certificate. Every call carries the token, so do not add a way
+	// to turn that check off.
 
 	var pipesHost string
 	if config.Host != "" {
