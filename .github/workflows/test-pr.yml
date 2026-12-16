@@ -1,0 +1,47 @@
+# The test for a PR into develop. The develop branch rule requires the `test-pr` check.
+#
+# `test-pr` is a plain job of this file, not a call to another workflow: GitHub would name a called
+# job's check `test-pr / <job>`. It always runs (`if: always()`), because a job skipped by its `if:`
+# reports success to a required check. It fails when a job it needs failed or was cancelled. Its
+# `needs` lists every other job here, so a new check joins the gate by being listed there.
+
+name: test-pr
+
+on:
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The unit tests, as the release candidate runs them: TF_ACC is empty, so an acceptance test skips
+  # itself and nothing reaches a live API. No secret is passed.
+  unit:
+    name: gofmt, vet and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: bash scripts/gofmtcheck.sh
+      - run: go vet ./...
+      - run: go test ./... -timeout=120s -parallel=4
+        env:
+          TF_ACC: ""
+
+  test-pr:
+    name: test-pr
+    if: always()
+    needs: [unit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = false ] || exit 1
