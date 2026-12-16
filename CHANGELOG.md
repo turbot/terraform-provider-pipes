@@ -1,9 +1,3 @@
-## 0.17.2 (Unreleased)
-
-SECURITY:
-
-* `provider`: The provider now checks the TLS certificate of the Pipes API host. Before, it skipped the check on every call, so anyone able to sit between you and the API (a hostile network, a proxy, a wrong DNS answer) could present their own certificate, read your token and act as you. This has been the case since v0.15.3. A call to a host whose certificate is not trusted now fails with a certificate error and sends no request. There is no setting to turn the check off. If you point `host` or `PIPES_HOST` at a test host with a self-signed certificate, add its certificate authority to your system's trusted certificates.
-
 ## 0.17.1 (November 11, 2026)
 
 BREAKING CHANGES:
