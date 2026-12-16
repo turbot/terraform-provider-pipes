@@ -1,30 +1,158 @@
-# TODO(seam): a stub installed by the fleet kit. Replace it with what a change to THIS repo must run and show.
+# The gate manifest: turbot/terraform-provider-pipes
 #
-# `fleet gates owed` reads this file and the diff, matches the changed paths to the
-# kinds below, and lists every check, proof and skill those kinds owe. A path no kind
-# matches falls to the built-in `other` kind (show: test, plus the check named `fast`).
-# Every key is described in kits/fleet/GATES.md in the kit repo, and two complete
-# manifests sit under kits/fleet/examples/ (web-app, turbot-core).
-# `fleet gates check` validates this file. `fleet dispatcher mode live` refuses to leave
-# dry-run while it has an error or any `# TODO(seam)` comment is left in it.
+# What a change must run and show before a fleet run's PR counts as done. A run reads this
+# through `fleet gates owed`: it matches the changed files to the kinds below and owes every
+# check and proof of each kind it matches.
+#
+# This is the Terraform provider for Turbot Pipes: Go, with its dependencies not vendored. Its
+# acceptance tests create and delete real resources in a live Pipes tenant, with whatever token
+# the machine holds, so no check runs them and no run may. The checks are the unit side only.
+# They need no secret. `test` runs with TF_ACC empty, so every acceptance test skips, and with
+# the provider's four credential sources blanked, so a test that builds a client from the
+# machine's own token fails rather than reach a tenant. Each check passed on a clean checkout
+# of main when it was added.
+#
+# The checks call go, not make. Bare `make` installs the build and rewrites the user's
+# ~/.terraformrc, and `make testacc` is the acceptance suite, so `make` is in never_run whole.
+#   fmt = make fmtcheck    test = make test (go test, without the old `go test -i`)
+#
+# Left out, and why:
+#   - the acceptance tests (make testacc): they need a live tenant and its token. Proving a
+#     resource against a tenant stays a person's.
+#   - the race detector: the provider shares no state between goroutines of its own.
+#   - a release build: goreleaser signs and publishes.
 
-# needs:                   # what a check needs from the machine (kits/fleet/GATES.md § needs)
-#   my-token: {env: MY_NPM_TOKEN}   # a secret the repo declares in fleet.json; commit a project .npmrc that reads it.
-#                                   # Never a `probe` that looks in the worker owner's ~/.npmrc or ~/.yarnrc: it
-#                                   # breaks every other repo the worker serves, and `gates check` warns on it.
-#                                   # (A probe for a login this machine keeps, such as ~/.config/x/credentials.yml, is fine.)
-# never_run:               # commands a run must never execute: deploys, anything touching production
-#   - make deploy*
-# ignore:                  # paths that belong to no kind on purpose
-#   - vendor/**
+never_run:                  # a run must never execute these: each reaches a live tenant, publishes, or rewrites the user's own setup
+  # make, whole. Bare `make`, `make build` and `make install` write the provider binary into
+  # bin/ and run scripts/generate-dev-overrides.sh, which overwrites the user's ~/.terraformrc;
+  # `make testacc` runs the acceptance suite against a live tenant.
+  - make
+  - ./build.sh              # `make build`, then `terraform init`
+  - sh build.sh
+  - sh ./build.sh
+  - bash build.sh
+  - bash ./build.sh
+  # TF_ACC turns the acceptance tests on. A leading `TF_ACC=1` on a command cannot be matched
+  # here, so it is said in words: never set TF_ACC, in any form.
+  - export TF_ACC*
+  - env TF_ACC*
+  # Any plan, apply, import, refresh or destroy with this provider reads or changes a real
+  # Pipes tenant with the machine's token. No check needs Terraform.
+  - terraform
+  - goreleaser              # builds, signs and publishes a release
+  # A pushed `v*` tag starts release.yml, which publishes the provider for the Terraform
+  # Registry to pick up. A release, and a tag, is a person's.
+  - gh release
+  - git push --tags
+  - git push --follow-tags
+  - git push origin --tags
+  - git push origin --follow-tags
+  - git push origin v*
+  - git push origin tag
+  - git push origin refs/tags/*
+  - scripts/generate-dev-*  # overwrites the user's ~/.terraformrc
+  - ./scripts/generate-dev-*
+  - sh scripts/generate-dev-*
+  - sh ./scripts/generate-dev-*
+  - bash scripts/generate-dev-*
+  - bash ./scripts/generate-dev-*
+
+needs:                      # the linters two checks call. A machine without one records the check
+  actionlint: {probe: "command -v actionlint"}   # unmet and stops, never red
+  shellcheck: {probe: "command -v shellcheck"}
 
 checks:
-  fast: {run: "echo 'TODO(seam): name the quick check for this repo'; exit 1"}   # e.g. just test, npm test
+  # Every Go file is gofmt-clean. The script only lists files: it rewrites none.
+  fmt:
+    run: "bash scripts/gofmtcheck.sh"
+    inputs: ["**/*.go", "scripts/gofmtcheck.sh"]
+    cost: 1
+
+  # The provider and its tests compile, and go vet finds nothing.
+  vet:
+    run: "go vet ./..."
+    inputs: ["**/*.go", "go.mod", "go.sum"]
+    cost: 2
+
+  # The unit tests. TF_ACC is empty, so each acceptance test skips, and the provider's four
+  # credential sources (PIPES_TOKEN and PIPES_HOST, and the older STEAMPIPE_CLOUD_ names) are
+  # blanked (see the top of this file).
+  test:
+    run: "TF_ACC= PIPES_TOKEN= PIPES_HOST= STEAMPIPE_CLOUD_TOKEN= STEAMPIPE_CLOUD_HOST= go test ./... -timeout=60s -parallel=4"
+    inputs: ["**/*.go", "go.mod", "go.sum"]
+    cost: 2
+
+  # The workflows, live and parked, are valid: syntax, expressions, job and step keys, and the
+  # shell in their `run:` blocks.
+  workflows:
+    run: "find .github/workflows .github/pending -name '*.y*ml' 2>/dev/null | xargs actionlint"
+    needs: [actionlint]
+    inputs: [".github/workflows/**", ".github/pending/**", ".github/actionlint.y*ml"]
+    cost: 1
+
+  # The shell scripts parse. Nothing is run.
+  scripts:
+    run: "shellcheck -S error scripts/*.sh build.sh"
+    needs: [shellcheck]
+    inputs: ["scripts/*.sh", "build.sh"]
+    cost: 1
 
 kinds:
-  code:
-    paths: ["**"]          # TODO(seam): narrow this to the repo's source paths, and add a kind per area
-    checks: [fast]
-    show: [test]           # a test for the change, happy and unhappy path
+  # The provider: its resources and data sources and the API client. A change here cites a
+  # unit test, and says in the PR what is still to prove against a tenant.
+  provider:
+    paths: ["main.go", "pipes/**"]
+    checks: [fmt, vet, test]
+    show: [test]
+    blocks: true
 
-# TODO(seam) — remove this line when this file describes THIS repo
+  # What the provider is built from. Its proof is that it still builds and its tests pass.
+  dependencies:
+    paths: ["go.mod", "go.sum"]
+    checks: [vet, test]
+    show: [output]
+    failfirst: none
+
+  # `.github/*/*.yml` is the live workflows and a copy parked in .github/pending/ until a person
+  # moves it: a run's token cannot push a workflow.
+  workflow:
+    paths: [".github/*/*.yml"]
+    checks: [workflows]
+    show: [output]
+    failfirst: none
+
+  scripts:
+    paths: ["scripts/**", "build.sh", "Makefile"]
+    checks: [scripts, fmt]
+    show: [output]
+    failfirst: none
+
+  # The Registry's pages for each resource and data source, and the repo's own prose. The
+  # Terraform Registry renders docs/ when a release is published: nothing here serves them, so
+  # there is no surface to take a picture of.
+  docs:
+    paths: ["**/*.md", "docs/**", ".github/ISSUE_TEMPLATE/**", ".github/labels.yml", ".gitignore", "LICENSE"]
+    show: [none]
+    failfirst: none
+
+  # What a release is built, signed and published with. No check reads them. A person merges a
+  # change to the release config (fleet.json, merge.cannotChange).
+  release-config:
+    paths: [".goreleaser.yml", "terraform-registry-manifest.json"]
+    show: [none]
+    failfirst: none
+
+  # The repo's Fleet config and Claude settings: this manifest, the declaration, the judgement
+  # files and settings.json. Nothing here is Go or shell, so no check reads it; a check of the
+  # manifest itself is `fleet gates check`. A person merges a change to it (fleet.json,
+  # merge.cannotChange).
+  fleet-config:
+    paths: [".claude/**"]
+    show: [none]
+    failfirst: none
+
+  # Anything no kind above claims.
+  other:
+    checks: [fmt, vet, test, workflows, scripts]
+    show: [output]
+    failfirst: none

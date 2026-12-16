@@ -1,5 +1,50 @@
 {
+  "tools": ["go", "gofmt", "actionlint", "shellcheck"],
   "secrets": {},
+  "env": {},
+  "merge": {
+    "cannotChange": [
+      {
+        "what": "workflows and the repo's own actions, which run with its secrets and token",
+        "paths": [".github/workflows/**", ".github/actions/**"],
+        "pins": true
+      },
+      {
+        "what": "the repo's fleet config: its declaration, gate manifest and judgement context",
+        "paths": [
+          ".claude/fleet/fleet.yml",
+          ".claude/fleet/fleet.json",
+          ".claude/fleet/gates.yml",
+          ".claude/fleet/judgement.md",
+          ".claude/fleet/build.md",
+          ".claude/fleet/review.md",
+          ".claude/fleet/merge.md"
+        ]
+      },
+      {
+        "what": "what runs shell on every worker: the Claude settings and hooks",
+        "paths": [".claude/settings.json", ".claude/settings.local.json", ".claude/hooks/**"]
+      },
+      {
+        "what": "private key material",
+        "paths": [
+          "**/*.pem",
+          "**/*.key",
+          "**/*.p12",
+          "**/*.pfx",
+          "**/*.gpg",
+          "**/allowed_signers",
+          "**/*signing-key*",
+          "**/*signing_key*",
+          "**/*release-signing*"
+        ]
+      },
+      {
+        "what": "what a release is built, signed and published with: the goreleaser config, whose hooks run in the release job, and the manifest the Terraform Registry reads",
+        "paths": [".goreleaser.yml", "terraform-registry-manifest.json"]
+      }
+    ]
+  },
   "chores": {
     "security-audit": {
       "off": true
