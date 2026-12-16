@@ -1,3 +1,10 @@
+## [0.17.2] - 2026-12-16
+
+### Security
+
+- The provider now checks the Pipes API host's TLS certificate. Since v0.15.3 it skipped the check, so a machine between you and the API could read your token; a host with an untrusted certificate now fails with a certificate error and gets no request. (#59)
+- The provider is now built with Go 1.26.12, which has the latest Go security fixes. (#61)
+
 ## 0.17.1 (November 11, 2026)
 
 BREAKING CHANGES:
