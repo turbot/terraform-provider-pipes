@@ -321,15 +321,15 @@ func resourceTenantIntegrationUpdate(ctx context.Context, d *schema.ResourceData
 	}
 
 	d.Set("integration_id", resp.Id)
-		d.Set("tenant_id", resp.TenantId)
-		d.Set("handle", resp.Handle)
-		d.Set("type", resp.Type)
-		d.Set("state", resp.State)
-		d.Set("state_reason", resp.StateReason)
+	d.Set("tenant_id", resp.TenantId)
+	d.Set("handle", resp.Handle)
+	d.Set("type", resp.Type)
+	d.Set("state", resp.State)
+	d.Set("state_reason", resp.StateReason)
 	if writeConfig && configString != "" && configString != "null" {
 		d.Set("config", configString)
 	}
-		d.Set("github_installation_id", resp.GithubInstallationId)
+	d.Set("github_installation_id", resp.GithubInstallationId)
 	d.Set("pipeline_id", resp.PipelineId)
 	d.Set("created_at", resp.CreatedAt)
 	d.Set("updated_at", resp.UpdatedAt)
