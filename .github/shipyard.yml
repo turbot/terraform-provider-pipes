@@ -1,0 +1,17 @@
+# How Shipyard releases terraform-provider-pipes (https://github.com/turbot/shipyard-workflows), a Terraform provider on
+# registry.terraform.io. The merge of the approved release PR builds the release with no key, signs its SHA256SUMS in the
+# `release` environment, then tags it and publishes the GitHub Release the Registry reads. The approvers are the members
+# of the repo's release area; they are not set here.
+kind: terraform-provider
+
+# The approvers are asked in #pipes.
+ask:
+  channel: C03DTNDLQGP
+
+# A change to only these paths ships nothing, so its PR needs no `Changelog:` line and Shipyard's cut leaves it out.
+# `docs/` ships: the Registry shows the provider's docs from the release.
+notShipped:
+  - .github/
+  - scripts/
+  - Makefile
+  - build.sh

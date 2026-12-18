@@ -2,6 +2,8 @@ module github.com/turbot/terraform-provider-pipes
 
 go 1.25.0
 
+toolchain go1.26.12
+
 require (
 	github.com/hashicorp/terraform-plugin-sdk/v2 v2.38.1
 	github.com/stretchr/testify v1.11.1
