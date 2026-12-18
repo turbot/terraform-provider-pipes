@@ -6,6 +6,6 @@ A PR that changes a shipped path carries one `Changelog:` line in its body: one 
 
 A PR that touches only `.github/`, `scripts/`, `Makefile` or `build.sh` ships nothing and needs no line.
 
-Fleet's opener and its body lint read the rule below and refuse a body that breaks it.
+Fleet's opener and its body lint cannot tell which paths a PR touches, so they ask for the line on every PR. A PR that ships nothing writes a line saying so (`Changelog: No change to the provider.`). They refuse a body with no line under the rule below.
 
 - requires: Changelog line = ^Changelog: \S
