@@ -131,7 +131,7 @@ kinds:
   # Terraform Registry renders docs/ when a release is published: nothing here serves them, so
   # there is no surface to take a picture of.
   docs:
-    paths: ["**/*.md", "docs/**", ".github/ISSUE_TEMPLATE/**", ".github/labels.yml", ".gitignore", "LICENSE"]
+    paths: ["**/*.md", "docs/**", ".github/ISSUE_TEMPLATE/**", ".gitignore", "LICENSE"]
     show: [none]
     failfirst: none
 
