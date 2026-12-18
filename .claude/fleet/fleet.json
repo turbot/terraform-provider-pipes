@@ -40,7 +40,7 @@
         ]
       },
       {
-        "what": "what a release is built, signed and published with: the goreleaser config, whose hooks run in the release job, and the manifest the Terraform Registry reads",
+        "what": "what a release is built with: the goreleaser config, whose hooks run in the release job, and the Registry manifest",
         "paths": [".goreleaser.yml", "terraform-registry-manifest.json"]
       }
     ]
