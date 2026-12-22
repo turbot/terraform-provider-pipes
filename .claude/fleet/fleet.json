@@ -40,19 +40,24 @@
         ]
       },
       {
-        "what": "what a release is built, signed and published with: the goreleaser config, whose hooks run in the release job, and the manifest the Terraform Registry reads",
+        "what": "what a release is built with: the goreleaser config, whose hooks run in the release job, and the Registry manifest",
         "paths": [".goreleaser.yml", "terraform-registry-manifest.json"]
       }
     ]
   },
+  "releasePr": { "workflow": "shipyard-release.yml", "base": "main", "via": "router", "autoMerge": true },
   "chores": {
     "security-audit": {
-      "off": true
+      "when": "thu week 3",
+      "areas": [
+        "The API token: how the provider finds it (the provider block's token, PIPES_TOKEN and the older STEAMPIPE_CLOUD_TOKEN, in pipes/provider.go), that it is Sensitive, and that no token reaches a log or an error message",
+        "The HTTP client: TLS verification of the API host (pipes/provider.go, and provider_tls_test.go still holds it), the host setting, the request timeout, and what an API error can carry back into Terraform's output",
+        "Secrets in plan and state: the Sensitive attributes on integrations, connections and notifiers, and that no resource writes a secret to state or a diff in clear",
+        "Writes that change access: organization, tenant and workspace members, connection and folder permissions, and service accounts, that each sends only what the configuration says, to the target it names",
+        "The release path: Shipyard's release (.github/shipyard.yml and the fixed shipyard-release.yml), the release environment's signing key, .goreleaser.yml and terraform-registry-manifest.json, which the release build reads, and the Go modules the binary ships"
+      ]
     },
     "secret-scan": {
-      "off": true
-    },
-    "dependencies": {
       "off": true
     }
   }
