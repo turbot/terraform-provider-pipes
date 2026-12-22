@@ -1,3 +1,9 @@
+## [0.17.3] - 2026-12-22
+
+### Security
+
+- The gRPC library the provider builds on is now 1.82.2, which fixes GHSA-2v4p-qf9q-27wj, a denial of service in gRPC servers that use xDS. (#57)
+
 ## [0.17.2] - 2026-12-16
 
 ### Security
